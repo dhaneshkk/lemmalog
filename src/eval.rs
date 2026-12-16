@@ -1733,6 +1733,16 @@ impl<A: Annotation> Engine<A> {
                             }
                             return false;
                         }
+                        // a symbol constant no fact has used yet is not
+                        // interned, so it equals no bound value: `X \= "c"`
+                        // holds and `X = "c"` fails (instead of no solutions)
+                        (Some(_), None) if matches!(bt, Term::Sym(_)) => {
+                            return if *op == CmpOp::Ne {
+                                self.solve_all(clause, i + 1, skip, env, out)
+                            } else {
+                                false
+                            };
+                        }
                         _ => {}
                     }
                 }

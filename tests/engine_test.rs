@@ -501,3 +501,18 @@ fn negation_invalidated_by_later_additions() {
     e.run();
     assert_eq!(e.query("p", &[]).len(), 1);
 }
+
+// A comparison against a symbol constant that no fact uses yet: `\=` must
+// hold, `=` must fail. (Before the fix, both had no solutions because the
+// constant was never interned.)
+#[test]
+fn ne_against_uninterned_symbol_holds() {
+    use lemmalog::{Ann, Engine};
+    let mut e: Engine<Ann> = Engine::new();
+    e.install_program("v(R) :- msg(R, K), K \\= \"reply\".\nw(R) :- msg(R, K), K = \"reply\".").unwrap();
+    let a = [e.sym("r1"), e.sym("call")];
+    e.declare("msg", &a, Ann::base(1.0, ["t"]));
+    e.run();
+    assert_eq!(e.ask("v(R)").unwrap(), vec!["R=r1".to_string()]);
+    assert!(e.ask("w(R)").unwrap().is_empty());
+}
